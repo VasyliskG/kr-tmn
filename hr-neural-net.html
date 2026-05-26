@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Neuro Console · мережа 4→5→2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.22.0/tf.min.js"></script>
+<style>
+:root{
+  --bg:#10121a; --panel:#181b25; --panel2:#1f2330; --raise:#262b3b;
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+  --text:#e9e7df; --muted:#9094a4; --dim:#646879;
+  --amber:#e8a33d; --teal:#4fd1b5; --red:#e2635f; --green:#84c96f; --blue:#5f9fe0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Sora',sans-serif; background:var(--bg); color:var(--text);
+  min-height:100vh; line-height:1.5;
+  background-image:radial-gradient(circle at 12% 10%,rgba(232,163,61,.06),transparent 40%),radial-gradient(circle at 88% 90%,rgba(79,209,181,.06),transparent 42%);
+}
+.mono{font-family:'JetBrains Mono',monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 60px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:28px}
+.brand h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.brand .sub{color:var(--muted);font-size:13px;margin-top:4px;letter-spacing:.01em}
+.arch{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:10px}
+.arch b{color:var(--amber);font-weight:700}
+.arch .n{color:var(--teal)}
+
+.status{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:24px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none;box-shadow:0 0 0 0 rgba(0,0,0,0)}
+.dot.train{background:var(--amber);animation:pulse 1s infinite}
+.dot.ok{background:var(--green)}
+.dot.err{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.status .txt{font-size:13px;color:var(--muted);flex:1}
+.status .txt b{color:var(--text);font-weight:500}
+.bar{width:160px;height:6px;border-radius:4px;background:var(--raise);overflow:hidden;flex:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--teal));transition:width .15s}
+.loss{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim);min-width:120px;text-align:right}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.card h2{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{width:18px;height:2px;background:var(--amber);border-radius:2px}
+
+.field{margin-bottom:20px}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.field label{font-size:14px;font-weight:400}
+.field label small{color:var(--dim);font-size:11px;margin-left:6px}
+.field .val{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:var(--amber)}
+.field .val .nrm{color:var(--dim);font-size:11px;margin-left:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;background:var(--raise);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--text);border:3px solid var(--amber);cursor:pointer;transition:transform .1s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--text);border:3px solid var(--amber);cursor:pointer}
+
+.out{margin-bottom:26px}
+.out .lbl{font-size:13px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+.out .lbl .act{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.05em;color:var(--dim);background:var(--raise);padding:2px 7px;border-radius:5px}
+.out .big{font-family:'JetBrains Mono',monospace;font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.out .big small{font-size:16px;font-weight:400;color:var(--muted);margin-left:6px}
+.out.salary .big{color:var(--amber)}
+.out.prob .big{color:var(--teal)}
+.gauge{height:10px;border-radius:6px;background:var(--raise);overflow:hidden;margin-top:12px}
+.gauge i{display:block;height:100%;width:0;border-radius:6px;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.gauge.salary i{background:linear-gradient(90deg,#b8771f,var(--amber))}
+.gauge.prob i{background:linear-gradient(90deg,#2f9a82,var(--teal))}
+
+.verdict{border-top:1px solid var(--line);padding-top:22px;margin-top:4px}
+.verdict .lbl{font-size:13px;color:var(--muted);margin-bottom:12px}
+.badge{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:17px;padding:12px 18px;border-radius:12px;border:1px solid;letter-spacing:.01em}
+.badge .ic{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;opacity:.7}
+.badge.REJECT{color:var(--red);border-color:rgba(226,99,95,.4);background:rgba(226,99,95,.08)}
+.badge.INTERN_OFFER{color:var(--amber);border-color:rgba(232,163,61,.4);background:rgba(232,163,61,.08)}
+.badge.DIRECT_HIRE{color:var(--green);border-color:rgba(132,201,111,.4);background:rgba(132,201,111,.08)}
+.dist{margin-top:16px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim);display:grid;gap:5px}
+.dist span b{color:var(--muted);font-weight:500}
+.dist span.win b{color:var(--text)}
+
+.note{margin-top:24px;font-size:12px;line-height:1.6;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.note b{color:var(--muted);font-weight:600}
+.retrain{margin-top:18px;background:transparent;border:1px solid var(--line2);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;padding:9px 16px;border-radius:9px;cursor:pointer;transition:all .15s}
+.retrain:hover{border-color:var(--amber);color:var(--amber)}
+.retrain:disabled{opacity:.4;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>HR Neuro Console</h1>
+      <div class="sub">Скринінг кандидата · нейромережа прямого поширення на TensorFlow.js</div>
+    </div>
+    <div class="arch">
+      входи <b>4</b> &rarr; прихований <b>5</b> <span class="n">(ReLU)</span> &rarr; виходи <b>2</b>
+    </div>
+  </header>
+
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span class="txt" id="statusTxt">Ініціалізація TensorFlow.js…</span>
+    <span class="bar"><i id="trainBar"></i></span>
+    <span class="loss mono" id="lossTxt">—</span>
+  </div>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card">
+      <h2><span class="tag"></span>Профіль кандидата</h2>
+
+      <div class="field" data-min="0" data-max="100">
+        <div class="row">
+          <label>Результат тех. тесту <small>X1 · 0–100</small></label>
+          <span class="val"><span class="raw">70</span><span class="nrm">norm 0.700</span></span>
+        </div>
+        <input type="range" min="0" max="100" step="1" value="70" id="x1">
+      </div>
+
+      <div class="field" data-min="0" data-max="60">
+        <div class="row">
+          <label>Досвід роботи <small>X2 · 0–60 міс</small></label>
+          <span class="val"><span class="raw">24</span><span class="nrm">norm 0.400</span></span>
+        </div>
+        <input type="range" min="0" max="60" step="1" value="24" id="x2">
+      </div>
+
+      <div class="field" data-min="0" data-max="150">
+        <div class="row">
+          <label>Бажана зарплата <small>X3 · тис. грн</small></label>
+          <span class="val"><span class="raw">60</span><span class="nrm">norm 0.400</span></span>
+        </div>
+        <input type="range" min="0" max="150" step="1" value="60" id="x3">
+      </div>
+
+      <div class="field" data-min="0" data-max="100">
+        <div class="row">
+          <label>Софт-скілз інтерв'ю <small>X4 · 0–100</small></label>
+          <span class="val"><span class="raw">65</span><span class="nrm">norm 0.650</span></span>
+        </div>
+        <input type="range" min="0" max="100" step="1" value="65" id="x4">
+      </div>
+
+      <button class="retrain" id="retrain" disabled>↻ перенавчати мережу</button>
+    </div>
+
+    <!-- OUTPUTS -->
+    <div class="card">
+      <h2><span class="tag"></span>Вихід мережі</h2>
+
+      <div class="out salary">
+        <div class="lbl"><span>Out₁ · рекомендований офер</span><span class="act">Linear</span></div>
+        <div class="big"><span id="outSalary">—</span><small>тис. грн</small></div>
+        <div class="gauge salary"><i id="gaugeSalary"></i></div>
+      </div>
+
+      <div class="out prob">
+        <div class="lbl"><span>Out₂ · проходження випробувального</span><span class="act">Sigmoid</span></div>
+        <div class="big"><span id="outProb">—</span><small>%</small></div>
+        <div class="gauge prob"><i id="gaugeProb"></i></div>
+      </div>
+
+      <div class="verdict">
+        <div class="lbl">Класифікація за мінімальною відстанню до еталона <span class="mono" style="color:var(--dim)">(X1ₙ, X2ₙ)</span></div>
+        <div class="badge INTERN_OFFER" id="badge"><span class="ic" id="badgeIc">B</span><span id="badgeTxt">INTERN_OFFER</span></div>
+        <div class="dist" id="dist"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Як це працює.</b> Входи нормуються методом Min-Max, проходять прихований шар з 5 нейронів (ReLU) і дають два виходи: зарплату (лінійна активація) та ймовірність (сигмоїда, межі 0–1). Мережу навчено прямо в браузері на синтетичному наборі, згенерованому за евристичними правилами компетентності — реальних розмічених наслідків наймів у задачі не було, тож виходи демонструють роботу архітектури, а не справжнє HR-рішення. Класифікація на REJECT / INTERN_OFFER / DIRECT_HIRE рахується геометрично за еталонними центроїдами з Етапу 3.
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.22.0/tf.min.js"></script>
+<script type="module" src="./hr-neural-net.js"></script>
+</body>
+</html>
